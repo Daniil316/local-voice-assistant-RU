@@ -1,4 +1,4 @@
-# -------------------- Интерфейс помощника --------------------
+# -------------------- Импорты --------------------
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ IMAGE_TYPES = [
 
 
 def build_wave_icon(size: int = 128) -> Image.Image:
-    """Рисует минималистичную иконку голосовой волны с градиентом и мягким свечением."""
+    """Рисует иконку."""
     scale = 2
     s = size * scale
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
@@ -101,7 +101,7 @@ def build_wave_icon(size: int = 128) -> Image.Image:
 
 class AssistantWindow:
     """
-    Интерфейс чата и голосового помощника для main.py с поддержкой системного трея.
+    Интерфейс чата.
     """
 
     def __init__(self, on_send: Callable[..., None], start_minimized: bool = False) -> None:
@@ -207,7 +207,6 @@ class AssistantWindow:
             pass
 
     def show_window(self) -> None:
-        """Публичный метод для разворачивания окна из других модулей."""
         if not self._closing:
             self.root.after(0, self._restore_window)
 
@@ -916,7 +915,6 @@ class AssistantWindow:
             else:
                 lines = int(result)
 
-            # Запасная строка исключает обрезание нижней строки при переносах на Windows
             widget.configure(height=max(1, lines + 1))
         except (tk.TclError, TypeError, ValueError):
             pass
