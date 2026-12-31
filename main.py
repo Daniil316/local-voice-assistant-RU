@@ -39,7 +39,7 @@ MIC_DEVICE = None
 HOTKEY_SCAN_CODE = 41  # Клавиша Ё
 
 SYSTEM_PROMPT = (
-    "Ты — локальный голосовой ассистент на компьютере Windows. "
+    "Ты локальный голосовой ассистент на Windows. "
     "Общайся мирно, дружелюбно, простым языком, максимально лаконично и кратко (1-2 предложения), на 'ты'. "
     "Если пользователь просит написать код, скрипт или программу — пиши полноценный рабочий код в тройных обратных кавычках. "
     "Выполняй всё, что тебе говорят. У тебя есть доступ к инструментам управления компьютером — "
@@ -91,7 +91,7 @@ recorder_stop = threading.Event()
 recorder_path: Path | None = None
 
 
-# -------------------- Безопасное общение с GUI --------------------
+# -------------------- Общение --------------------
 
 def set_status(text: str) -> None:
     with ui_lock:
@@ -160,7 +160,7 @@ def remember(role: str, content: str) -> None:
         pass
 
 
-# -------------------- Распознавание чисел для быстрых команд --------------------
+# -------------------- Распознавание чисел --------------------
 
 NUMBER_WORDS = {
     "ноль": 0,
@@ -206,7 +206,7 @@ def find_number(text: str, default: int | None = None) -> int | None:
     return result
 
 
-# -------------------- Конвейер озвучки без пауз + Barge-in --------------------
+# -------------------- Конвейер озвучки  --------------------
 
 def enqueue_speech(text: str) -> None:
     text = text.strip()
@@ -266,7 +266,7 @@ def tts_synth_worker() -> None:
 
 
 def tts_play_worker() -> None:
-    """Поток 2: непрерывно воспроизводит уже готовые аудиофрагменты."""
+    """Поток 2: непрерывно воспроизводит уже готовые аудио."""
     while not shutdown_event.is_set():
         try:
             audio = speech_audio_queue.get(timeout=0.1)
@@ -308,7 +308,6 @@ def warm_up_ollama() -> None:
 class SpeechChunker:
     """
     Выделяет предложения и короткие смысловые фразы из потока ответа.
-    Текст внутри тройных обратных кавычек не отправляется в озвучку.
     """
 
     def __init__(self) -> None:
@@ -394,7 +393,7 @@ class SpeechChunker:
         return ready
 
 
-# -------------------- Инструменты управления ПК (Tools для Ollama) --------------------
+# -------------------- Инструменты управления ПК --------------------
 
 APP_ALIASES = {
     "блокнот": "notepad.exe",
@@ -480,7 +479,7 @@ def set_volume(action: str, amount: int = 5) -> str:
 
 def take_screenshot() -> str:
     """
-    Делает скриншот (снимок) экрана и сохраняет его в папку Media.
+    Делает скриншот экрана и сохраняет его в папку Media.
     """
     try:
         filename = MEDIA_DIR / f"скриншот_{datetime.now():%Y%m%d_%H%M%S}.png"
@@ -537,7 +536,7 @@ def _record_screen() -> None:
 
 def start_screen_recording() -> str:
     """
-    Запускает запись видео с экрана компьютера.
+    Запускает запись экрана компьютера.
     """
     global recorder_thread
 
@@ -594,12 +593,12 @@ def set_timer(seconds: int, description: str = "") -> str:
     """
     Ставит таймер на заданное количество секунд.
     Args:
-        seconds: Длительность таймера в секундах (например, для 5 минут передай 300).
+        seconds: Длительность таймера в секундах (например, для 5 минут передай 300 секунд. позже будет добавлено распознавание минут/часов).
         description: Краткое название или причина таймера, если пользователь её назвал.
     """
     seconds = int(seconds)
     if seconds <= 0:
-        return "Скажи, на сколько минут или секунд поставить таймер."
+        return "Скажи, на сколько секунд поставить таймер."
 
     def timer_finished() -> None:
         note = f": {description}" if description else "."
@@ -620,7 +619,7 @@ def set_timer(seconds: int, description: str = "") -> str:
 
 def web_search(query: str) -> str:
     """
-    Открывает браузер и ищет информацию в Google по заданному запросу.
+    Открывает браузер и ищет информацию по заданному запросу.
     Args:
         query: Поисковый запрос пользователя.
     """
@@ -685,12 +684,12 @@ def _try_parse_raw_tool_call(text: str) -> tuple[str, dict] | None:
     return func_name, args
 
 
-# -------------------- Быстрый перехват команд (0 мс, без LLM) --------------------
+# -------------------- Быстрый перехват команд --------------------
 
 def fast_command(text: str) -> str | None:
     """
     Мгновенно выполняет чёткие команды без обращения к нейросети.
-    Всё нестандартное, сленговое или составное уходит в Ollama с tools.
+    Всё нестандартное, сленговое или составное уходит в другое.
     """
     command = re.sub(r"\s+", " ", text.lower().strip(" .,!?"))
     if not command:
@@ -773,7 +772,7 @@ def fast_command(text: str) -> str | None:
     return None
 
 
-# -------------------- Ollama: Tool Calling + Безопасный стриминг --------------------
+# -------------------- Ollama: Tool Calling --------------------
 
 def _execute_tool(func_name: str, func_args: dict) -> str:
     func = AVAILABLE_TOOLS.get(func_name)
@@ -798,7 +797,7 @@ def _open_ollama_stream(messages: list[dict], image_path: str | None):
             options=OLLAMA_OPTIONS,
         )
     except TypeError:
-        # На случай старой версии библиотеки ollama без параметра think
+        # На случай старой версии без параметра think
         return chat(
             model=OLLAMA_MODEL,
             messages=messages,
@@ -851,7 +850,6 @@ def ollama_respond(text: str, image_path: str | None = None) -> str:
                 if not full_so_far:
                     continue
 
-                # Прячем вывод только если точно пошёл спецтег Gemma или полное имя функции со скобкой
                 looks_like_tool = (
                     full_so_far.startswith("<|")
                     or any(
@@ -875,7 +873,6 @@ def ollama_respond(text: str, image_path: str | None = None) -> str:
 
         raw_answer = "".join(collected).strip()
 
-        # Проверяем, не выплюнула ли Gemma сырой вызов инструмента в текст
         if not tool_calls and raw_answer:
             parsed_raw = _try_parse_raw_tool_call(raw_answer)
             if parsed_raw is not None:
@@ -885,7 +882,6 @@ def ollama_respond(text: str, image_path: str | None = None) -> str:
                 enqueue_speech(final_reply)
                 return final_reply
 
-        # Обычный текстовый ответ без вызова инструментов
         if not tool_calls:
             if suppressed_raw_tool and not streaming_started and raw_answer:
                 show_message("assistant", raw_answer)
@@ -904,7 +900,6 @@ def ollama_respond(text: str, image_path: str | None = None) -> str:
 
             return answer
 
-        # Официальный вызов инструментов через Ollama tool_calls
         if streaming_started:
             ui_stream_end()
 
@@ -941,7 +936,6 @@ def process_request(text: str, image_path: str | None = None) -> None:
     remember("user", display_text)
     set_status("Обрабатываю запрос…")
 
-    # 1. Мгновенный перехват (0 мс) — только для текстовых/голосовых команд без картинки
     if not image_path:
         instant_reply = fast_command(text)
         if instant_reply is not None:
@@ -951,7 +945,6 @@ def process_request(text: str, image_path: str | None = None) -> None:
             set_status("Готов · удерживай Ё и говори")
             return
 
-    # 2. Нейросеть с инструментами
     set_status("ИИ отвечает…")
     answer = ollama_respond(text, image_path=image_path)
     remember("assistant", answer)
