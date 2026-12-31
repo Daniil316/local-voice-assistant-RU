@@ -1,4 +1,4 @@
-# ------------------ Озвучка (Silero TTS) -------------------
+# ------------------ Импорты и настройки -------------------
 from __future__ import annotations
 
 import os
@@ -19,7 +19,7 @@ _play_lock = threading.Lock()
 _stop_event = threading.Event()
 _model = None
 
-# Базовый словарь транслитерации, чтобы Silero не глотала популярные английские слова
+# Словарь транслитерации
 EN_TO_RU = {
     "python": "пайтон",
     "windows": "виндоус",
@@ -41,7 +41,7 @@ EN_TO_RU = {
     "gpu": "джи пи ю",
     "ram": "оперативка",
     "vram": "видеопамять",
-    "fps": "фпс",
+    "fps": "эф пэ эс",
     "ping": "пинг",
     "wi-fi": "вайфай",
     "wifi": "вайфай",
@@ -63,12 +63,11 @@ def _replace_en(match: re.Match[str]) -> str:
 
 
 def clean_for_speech(text: str) -> str:
-    """Убирает код и лишние символы, транслитерирует частые англ. слова, заменяет числа словами."""
+    """Убирает код и лишние символы, транслитерирует слова, заменяет числа словами, короче говоря делает очистку."""
 
     text = re.sub(r"```[\s\S]*?```", " ", text)
     text = re.sub(r"`([^`]*)`", r"\1", text)
 
-    # Переводим частые английские термины на кириллицу до очистки латиницы
     text = _EN_PATTERN.sub(_replace_en, text)
 
     def number_to_words(match: re.Match[str]) -> str:
@@ -94,7 +93,6 @@ def clean_for_speech(text: str) -> str:
 
 
 def _load_model():
-    """Потокобезопасно загружает модель Silero один раз."""
     global _model
 
     if _model is None:
@@ -125,7 +123,7 @@ def _load_model():
 
 
 def synthesize_speech(text: str) -> np.ndarray | None:
-    """Генерирует аудиомассив (float32) из текста без воспроизведения."""
+    """Генерирует аудиомассив из текста без воспроизведения."""
     clean_text = clean_for_speech(text)
     if not clean_text:
         return None
@@ -154,7 +152,7 @@ def stop_speech() -> None:
 
 
 def play_audio(audio: np.ndarray | None) -> None:
-    """Воспроизводит готовый аудиомассив через выделенный OutputStream с поддержкой прерывания."""
+    """Воспроизводит готовый аудиомассив."""
     if audio is None or audio.size == 0:
         return
 
@@ -167,7 +165,7 @@ def play_audio(audio: np.ndarray | None) -> None:
                 channels=1,
                 dtype="float32",
             ) as stream:
-                chunk_size = 2400  # 0.1 сек на чанк для мгновенной реакции на stop_speech()
+                chunk_size = 2400 
                 total = len(audio)
                 pos = 0
 
@@ -178,7 +176,6 @@ def play_audio(audio: np.ndarray | None) -> None:
                     pos = end
 
                 if not _stop_event.is_set():
-                    # Небольшая пауза, чтобы буфер драйвера успел доиграть хвост фразы
                     time.sleep(0.05)
 
         except Exception as exc:
@@ -186,7 +183,6 @@ def play_audio(audio: np.ndarray | None) -> None:
 
 
 def say(text: str, print_text: bool = True) -> None:
-    """Совместимая обёртка: синтезирует и сразу произносит текст."""
     text = (text or "").strip()
     if not text:
         return
