@@ -12,7 +12,6 @@ pythonw = Path(sys.executable).with_name("pythonw.exe")
 if not pythonw.exists():
     pythonw = Path(sys.executable)
 
-# 1. Генерируем .ico файл в папку проекта
 icon_img = build_wave_icon(256)
 icon_img.save(
     ICON_PATH,
@@ -21,7 +20,6 @@ icon_img.save(
 )
 print(f"1. Иконка готова: {ICON_PATH}")
 
-# 2. Создаём ярлык и в папке проекта, и на реальном Рабочем столе Windows
 ps_script = f"""
 $ErrorActionPreference = "Stop"
 $WshShell = New-Object -ComObject WScript.Shell
@@ -44,7 +42,6 @@ foreach ($Path in $Targets) {{
 }}
 """
 
-# Кодируем в UTF-16LE Base64, чтобы PowerShell не ломал кириллицу
 encoded = base64.b64encode(ps_script.encode("utf-16le")).decode("ascii")
 res = subprocess.run(
     ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded],
